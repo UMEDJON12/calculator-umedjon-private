@@ -1,0 +1,3 @@
+Local release build of 1.0.8; delivered to the owner together with the sources.
+SHA-256: de441c600397da15891582481a209e629f3a3fa506cc1a8ebf8da4e301fe40f9
+Built from the included sources with scripts/build.py on 8 November 2026.

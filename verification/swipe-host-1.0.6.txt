@@ -1,0 +1,1 @@
+PASS: 19 gesture checks with simulated Android events.

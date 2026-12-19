@@ -1,0 +1,17 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#006B5B</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">#F4F7F5</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+    <!-- Applied at runtime for the "Тёмная с оранжевым" theme: accent and window
+         background of the AOSP night theme would stay mint/green otherwise. -->
+    <style name="CalcAccentOrange">
+        <item name="android:windowBackground">#0B0B0C</item>
+        <item name="android:colorAccent">#FF9F0A</item>
+    </style>
+</resources>

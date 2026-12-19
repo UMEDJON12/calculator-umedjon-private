@@ -1,0 +1,67 @@
+package tj.umedjon.calculator;
+import java.io.*;import java.net.*;import java.nio.file.*;import java.util.*;import java.util.concurrent.*;import org.json.JSONObject;
+/** Real file writes/hashes with deterministic socket/HTTP faults; no Android doubles needed. */
+public final class UpdateTransportTests {
+ static int checks;static void check(boolean b,String s){checks++;if(!b)throw new AssertionError(s);}
+ interface Job{void run()throws Exception;}static IOException reject(Job j)throws Exception{try{j.run();throw new AssertionError("unexpected success");}catch(IOException expected){checks++;return expected;}}
+ static final byte[] BYTES=new byte[393227];static{new Random(5231).nextBytes(BYTES);}
+ static String sha(byte[] bytes)throws Exception{StringBuilder s=new StringBuilder();for(byte b:java.security.MessageDigest.getInstance("SHA-256").digest(bytes))s.append(String.format("%02x",b&255));return s.toString();}
+ static UpdateSpec spec(byte[] bytes)throws Exception{return UpdateSpec.parse(new JSONObject().put("schemaVersion",1).put("packageName",UpdateSpec.PACKAGE).put("variant","standard").put("signingCertificateSha256",UpdateSpec.CERT).put("versionCode",4147).put("versionName","1.0.7").put("minSdk",21).put("sizeBytes",bytes.length).put("sha256",sha(bytes)).put("apkUrl","https://github.com/UMEDJON12/calculator-umedjon-updates/releases/download/v1.0.7/Calculator-UMEDJON-1.0.7.apk").toString(),UpdateSpec.PACKAGE,4146,36);}
+ static class Log implements UpdateTransport.Listener{List<String> phases=new ArrayList<>(),events=new ArrayList<>();long stored,network;public void phase(String t){phases.add(t);}public void event(String a,String b){events.add(a+" "+b);}public void progress(long a,long b,long c,long d){stored=a;network=c;check(a>=0&&a<=b,"out-of-range progress");}}
+ static class Reply extends HttpURLConnection {
+  int code=200,cut=-1,readBytes;boolean timeout;volatile boolean disconnected;String requestRange;Map<String,String> headers=new HashMap<>();byte[] body=BYTES;
+  Reply()throws Exception{super(new URL("https://github.com/test"));}
+  Reply status(int c){code=c;return this;}Reply header(String k,String v){headers.put(k,v);return this;}Reply bytes(byte[] b){body=b;return this;}
+  public void connect(){}public void disconnect(){disconnected=true;}public boolean usingProxy(){return false;}
+  public int getResponseCode()throws IOException{if(timeout)throw new SocketTimeoutException("secret-url-must-not-be-logged");return code;}
+  public String getHeaderField(String key){return headers.get(key);}
+  public void setRequestProperty(String key,String value){super.setRequestProperty(key,value);if(key.equals("Range"))requestRange=value;}
+  public InputStream getInputStream(){return new InputStream(){int p;public int read()throws IOException{byte[] one=new byte[1];int n=read(one,0,1);return n<0?-1:one[0]&255;}public int read(byte[] b,int o,int n)throws IOException{if(cut>=0&&p>=cut)throw new SocketTimeoutException("simulated lost connection");if(p>=body.length)return -1;int count=Math.min(n,body.length-p);if(cut>=0)count=Math.min(count,cut-p);System.arraycopy(body,p,b,o,count);p+=count;readBytes+=count;return count;}};}
+ }
+ static final class Server implements UpdateTransport.Factory,UpdateTransport.Sleep {
+  List<Reply> plan=new ArrayList<>(),opened=new ArrayList<>();long slept;List<String> hosts=new ArrayList<>();
+  Server add(Reply r){plan.add(r);return this;}public HttpURLConnection open(URL u)throws IOException{hosts.add(u.getHost());if(opened.size()>=plan.size())throw new AssertionError("unexpected connection "+u);Reply r=plan.get(opened.size());opened.add(r);return r;}public void pause(long n){slept+=n;}
+  UpdateTransport transport(){return new UpdateTransport(this,this);}
+ }
+ static File part()throws Exception{return Files.createTempDirectory("sv-range-").resolve("download.part").toFile();}
+ static Reply range(int offset)throws Exception{return new Reply().status(206).bytes(Arrays.copyOfRange(BYTES,offset,BYTES.length)).header("Content-Range","bytes "+offset+"-"+(BYTES.length-1)+"/"+BYTES.length).header("Content-Length",Integer.toString(BYTES.length-offset));}
+ static void correct(File f)throws Exception{check(Arrays.equals(Files.readAllBytes(f.toPath()),BYTES),"APK bytes differ");}
+ static void normal()throws Exception{
+  File f=part();Reply r=new Reply().header("Content-Length",""+BYTES.length);Server s=new Server().add(r);Log l=new Log();s.transport().download(spec(BYTES),f,new UpdateTransport.Cancel(),l);correct(f);check(s.opened.size()==1&&r.getConnectTimeout()==30000&&r.getReadTimeout()==45000,"timeouts not configured");check("identity".equals(r.getRequestProperty("Accept-Encoding")),"compressed transfer enabled");check(!r.getInstanceFollowRedirects()&&!r.getUseCaches(),"unsafe auto redirects/cache");check(l.network==BYTES.length&&l.stored==BYTES.length,"byte accounting");check(r.disconnected,"successful socket leaked");
+  s=new Server();s.transport().download(spec(BYTES),f,new UpdateTransport.Cancel(),new Log());check(s.opened.isEmpty(),"complete verified cache downloaded again");
+ }
+ static void resume()throws Exception{
+  File f=part();Reply first=new Reply();first.cut=100003;Reply second=range(100003);Server s=new Server().add(first).add(second);Log l=new Log();s.transport().download(spec(BYTES),f,new UpdateTransport.Cancel(),l);correct(f);check("bytes=100003-".equals(second.requestRange),"timeout restart instead of resume");check(l.network==BYTES.length,"resumed speed counts old bytes");check(s.slept==1000&&first.disconnected&&second.disconnected,"bounded retry/socket cleanup");
+  f=part();Files.write(f.toPath(),Arrays.copyOf(BYTES,77777));Reply resumed=range(77777);s=new Server().add(resumed);l=new Log();s.transport().download(spec(BYTES),f,new UpdateTransport.Cancel(),l);correct(f);check(l.network==BYTES.length-77777,"saved prefix inflated speed");
+  f=part();Files.write(f.toPath(),Arrays.copyOf(BYTES,1234));Reply ignored=new Reply();s=new Server().add(ignored);s.transport().download(spec(BYTES),f,new UpdateTransport.Cancel(),new Log());correct(f);check(f.length()==BYTES.length,"200 appended to existing file");
+  f=part();Files.write(f.toPath(),Arrays.copyOf(BYTES,1234));s=new Server().add(new Reply().status(416)).add(new Reply());s.transport().download(spec(BYTES),f,new UpdateTransport.Cancel(),new Log());correct(f);check(s.opened.size()==2,"416 did not reset");
+ }
+ static void retryLimits()throws Exception{
+  Server s=new Server();for(int i=0;i<3;i++){Reply r=new Reply();r.timeout=true;s.add(r);}File f=part();IOException e=reject(()->s.transport().download(spec(BYTES),f,new UpdateTransport.Cancel(),new Log()));check(s.opened.size()==3&&s.slept==4000,"unbounded retries");check(UpdateTransport.explain(e).contains("вовремя")&&!UpdateTransport.explain(e).contains("secret"),"raw timeout shown");for(Reply r:s.opened)check(r.disconnected,"timeout socket leaked");
+  for(int status:new int[]{404,408,429,500,502,503,504}){Server transientServer=new Server().add(new Reply().status(status).header("Retry-After","999")).add(new Reply());File p=part();transientServer.transport().download(spec(BYTES),p,new UpdateTransport.Cancel(),new Log());correct(p);check(transientServer.slept==10000,"Retry-After not bounded");}
+  for(int status:new int[]{400,401,403,410}){Server fatal=new Server().add(new Reply().status(status));File p=part();reject(()->fatal.transport().download(spec(BYTES),p,new UpdateTransport.Cancel(),new Log()));check(fatal.opened.size()==1&&fatal.slept==0,"fatal HTTP retried");}
+  File p=part();Server shortBody=new Server().add(new Reply().bytes(Arrays.copyOf(BYTES,1000))).add(range(1000).bytes(new byte[0])).add(range(1000).bytes(new byte[0]));reject(()->shortBody.transport().download(spec(BYTES),p,new UpdateTransport.Cancel(),new Log()));check(p.length()==1000&&shortBody.opened.size()==3,"partial file deleted after retry exhaustion");Server retry=new Server().add(range(1000));retry.transport().download(spec(BYTES),p,new UpdateTransport.Cancel(),new Log());correct(p);
+ }
+ static void invalid()throws Exception{
+  for(String contentRange:new String[]{"bytes 1-393226/393227","bytes 0-5/393227","bytes 0-393226/5","bytes 999999999999999999999999-1/3","bytes */393227","none"}){File f=part();Server s=new Server().add(new Reply().status(206).header("Content-Range",contentRange));reject(()->s.transport().download(spec(BYTES),f,new UpdateTransport.Cancel(),new Log()));check(!f.exists(),"invalid range kept");check(s.opened.size()==1,"invalid range retried");}
+  for(Reply bad:new Reply[]{new Reply().header("Content-Length","4"),new Reply().header("Content-Encoding","gzip"),new Reply().bytes(new byte[BYTES.length+1]),new Reply().bytes(new byte[BYTES.length])}){File f=part();Server s=new Server().add(bad);reject(()->s.transport().download(spec(BYTES),f,new UpdateTransport.Cancel(),new Log()));check(!f.exists(),"bad APK retained");}
+  File f=part();Files.write(f.toPath(),new byte[BYTES.length]);Server s=new Server();reject(()->s.transport().download(spec(BYTES),f,new UpdateTransport.Cancel(),new Log()));check(!f.exists(),"corrupt complete cache retained");
+  for(String target:new String[]{"https://evil.example/file?secret=x","http://github.com/file","https://user:password@github.com/file","https://github.com:444/file","https://github.com/file#fragment"}){Server redirect=new Server().add(new Reply().status(302).header("Location",target));File p=part();Log log=new Log();reject(()->redirect.transport().download(spec(BYTES),p,new UpdateTransport.Cancel(),log));check(redirect.opened.size()==1,"untrusted destination contacted");for(String ev:log.events)check(!ev.contains("secret")&&!ev.contains("password")&&!ev.contains("?"),"credential in diagnostics");}
+  Server loop=new Server();for(int i=0;i<6;i++)loop.add(new Reply().status(302).header("Location","https://github.com/again"));File p=part();reject(()->loop.transport().download(spec(BYTES),p,new UpdateTransport.Cancel(),new Log()));check(loop.opened.size()==6,"redirect limit ignored");
+ }
+ static void metadataProbe()throws Exception{
+  Server s=new Server().add(new Reply().bytes("{}".getBytes("UTF-8")));check(Arrays.equals(s.transport().metadata(UpdateSpec.URL,new UpdateTransport.Cancel(),new Log()),"{}".getBytes("UTF-8")),"metadata bytes");s=new Server().add(new Reply().status(404));check(s.transport().metadata(UpdateSpec.URL,new UpdateTransport.Cancel(),new Log())==null,"404 not absence");
+  Server big=new Server().add(new Reply().bytes(new byte[65537]));reject(()->big.transport().metadata(UpdateSpec.URL,new UpdateTransport.Cancel(),new Log()));check(big.opened.size()==1,"oversize metadata retry");
+  Reply one=new Reply().status(206).bytes(new byte[]{BYTES[0]}).header("Content-Range","bytes 0-0/"+BYTES.length);s=new Server().add(one);s.transport().probe(spec(BYTES),new UpdateTransport.Cancel(),new Log());check(one.readBytes==1&&"bytes=0-0".equals(one.requestRange),"probe downloaded APK");
+  Reply whole=new Reply();s=new Server().add(whole);s.transport().probe(spec(BYTES),new UpdateTransport.Cancel(),new Log());check(whole.readBytes==1,"probe consumed 200 body");
+  Server unavailable=new Server().add(new Reply().status(404)).add(new Reply().status(404)).add(new Reply().status(404));reject(()->unavailable.transport().probe(spec(BYTES),new UpdateTransport.Cancel(),new Log()));check(unavailable.opened.size()==3,"publication availability not retried");
+  Server badRange=new Server().add(new Reply().status(206).header("Content-Range","bytes 0-0/1"));reject(()->badRange.transport().probe(spec(BYTES),new UpdateTransport.Cancel(),new Log()));
+ }
+ static void cancel()throws Exception{
+  UpdateTransport.Cancel already=new UpdateTransport.Cancel();already.cancel();Server empty=new Server();File f=part();reject(()->empty.transport().download(spec(BYTES),f,already,new Log()));check(empty.opened.isEmpty(),"cancelled request connected");
+  final UpdateTransport.Cancel during=new UpdateTransport.Cancel();Reply block=new Reply(){public int getResponseCode()throws IOException{try{for(int i=0;i<500&&!disconnected;i++)Thread.sleep(2);}catch(InterruptedException e){throw new IOException(e);}if(disconnected)throw new SocketException("closed");throw new AssertionError("cancel did not disconnect");}};Server s=new Server().add(block);final File p=part();Thread thread=new Thread(()->{try{s.transport().download(uncheckedSpec(),p,during,new Log());throw new AssertionError("cancel succeeded");}catch(IOException expected){}});thread.start();Thread.sleep(30);during.cancel();thread.join(2000);check(!thread.isAlive()&&block.disconnected,"cancel stuck waiting for socket");
+  final UpdateTransport.Cancel mid=new UpdateTransport.Cancel();File part=part();Server server=new Server().add(new Reply());Log log=new Log(){public void progress(long a,long b,long c,long d){super.progress(a,b,c,d);if(a>0)mid.cancel();}};reject(()->server.transport().download(spec(BYTES),part,mid,log));check(part.length()>0&&part.length()<BYTES.length,"cancel did not retain prefix");
+ }
+ static UpdateSpec uncheckedSpec(){try{return spec(BYTES);}catch(Exception e){throw new RuntimeException(e);}}
+ public static void main(String[] args)throws Exception{normal();resume();retryLimits();invalid();metadataProbe();cancel();System.out.println("PASS "+checks+" updater transport checks: real files/hash, retry/resume/200/206/416, HTTP failures, malicious redirects, readiness and cancellation");}
+}

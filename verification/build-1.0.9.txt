@@ -1,0 +1,26 @@
+PASS: 133 checks
+PASS: 99 voice parser checks
+PASS: 22 key sound checks
+PASS: 23 update metadata checks
+PASS 202 updater transport checks: real files/hash, retry/resume/200/206/416, HTTP failures, malicious redirects, readiness and cancellation
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=UMEDJON Calculator, O=UMEDJON, C=TJ
+Signer #1 certificate SHA-256 digest: 53eab873fe40528cef6b084d644451057dd56d9d5bd0338d258c2c850743f0c7
+Signer #1 certificate SHA-1 digest: ae99ad0a830c36850f25c8b84ad51b0149800abc
+Signer #1 certificate MD5 digest: bf79c89c906b4472b316d59f9a67f81b
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 21e34f2d126371a1550e0d3dc796d3a44fe3dab003a4d42952121bd3b7b90c3c
+Signer #1 public key SHA-1 digest: e152df80bdb64a6ae67f1efecb4768f5461f3b82
+Signer #1 public key MD5 digest: f32986c3ee59c3b7fb29ba6f410aacfa
+APK: /home/superlisa/workspace/projects/calculator-umedjon/dist/Calculator-UMEDJON-1.0.9.apk 
+SHA-256: 4a632ef0d9d0f16a193cc4f738dc93415b188fe5ce01be815a53dd0f1b719c46

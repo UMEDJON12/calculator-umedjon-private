@@ -1,0 +1,16 @@
+Сборка 1.0.14 выполнена scripts/build.py.
+PASS: 133 checks
+PASS: 99 voice parser checks
+PASS: 22 key sound checks
+PASS: 33 digit sound checks
+PASS: 23 update metadata checks
+PASS: 202 updater transport checks
+Package: tj.umedjon.calculator
+versionCode: 15
+versionName: 1.0.14
+minSdk: 24
+targetSdk: 36
+SHA-256 APK: 10866b2ed948bda4eaf5af80687fd6bbcb643df216b86fb49c6ad2505cd406c8
+Signer certificate SHA-256: 53eab873fe40528cef6b084d644451057dd56d9d5bd0338d258c2c850743f0c7
+Подписи v2 и v3 проверены, сертификат совпадает с APK 1.0.13. Результаты
+инструментальных тестов и их ограничения: android-1.0.14.txt в этой папке.

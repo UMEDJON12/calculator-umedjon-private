@@ -1,0 +1,7 @@
+Local release build of 1.0.13; delivered to the owner together with the sources.
+SHA-256: c433cffdb680f13866a7dddf3bf24821099b94939780dcf7c2aacd5b7f48b69d
+Package tj.umedjon.calculator, versionCode 14, versionName 1.0.13, minSdk 24, targetSdk 36.
+Built from the included sources with scripts/build.py on 11 November 2026.
+Certificate SHA-256: 53eab873fe40528cef6b084d644451057dd56d9d5bd0338d258c2c850743f0c7 — unchanged since 1.0.7, so the APK installs over 1.0.12 without data loss.
+Same bytes are staged as release-input/Calculator-UMEDJON-current.apk in the updates repository and uploaded as the v1.0.13 draft asset (verified by the GitHub digest sha256:c433cffd…48b69d).
+Changes are visual only: settings groups, themed dialogs, main-screen proportions, sectioned help, digit-sound dialog layout. Computation, sounds, gestures, accessibility semantics and the update mechanism are unchanged.

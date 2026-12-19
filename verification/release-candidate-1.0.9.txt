@@ -1,0 +1,4 @@
+Local release build of 1.0.9; delivered to the owner together with the sources.
+SHA-256: 4a632ef0d9d0f16a193cc4f738dc93415b188fe5ce01be815a53dd0f1b719c46
+Package tj.umedjon.calculator, versionCode 10, versionName 1.0.9, minSdk 24, targetSdk 36.
+Built from the included sources with scripts/build.py on 8 November 2026.

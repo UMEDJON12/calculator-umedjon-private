@@ -1,0 +1,3 @@
+Release candidate supplied to GitHub Actions; same APK is delivered.
+SHA-256: 251ab5049e2783782d36afc459071f9915a6bc26070878b2ff77296cc19e7fbc
+Built from the included sources with scripts/build.py.

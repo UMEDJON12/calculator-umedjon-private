@@ -1,0 +1,3 @@
+Note: /root/workspace/calc/Calculator-UMEDJON/tests/android/AccessibilitySmoke.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+/root/workspace/calc/Calculator-UMEDJON/build/device-test/device-test.apk

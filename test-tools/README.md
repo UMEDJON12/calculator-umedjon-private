@@ -1,0 +1,1 @@
+json-tests-20240303.jar — org.json 20240303, перенесён из предоставленных исходников SmartVoice. Используется только для JVM-тестов UpdateSpec/UpdateTransport. В APK не включается; Android предоставляет org.json самостоятельно.

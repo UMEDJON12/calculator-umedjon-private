@@ -1,0 +1,8 @@
+Local release build of 1.0.12; delivered to the owner together with the sources.
+SHA-256: 9d523d9dfe29fae6eb85c729b854c0ff9834d77eb026bef9303ffaa569dd36a6
+Package tj.umedjon.calculator, versionCode 13, versionName 1.0.12, minSdk 24, targetSdk 36.
+Built from the included sources with scripts/build.py on 10 November 2026.
+Certificate SHA-256: 53eab873fe40528cef6b084d644451057dd56d9d5bd0338d258c2c850743f0c7 — unchanged since 1.0.7, so the APK installs over 1.0.11 without data loss.
+Same bytes are staged as release-input/Calculator-UMEDJON-current.apk in the updates repository and uploaded as the v1.0.12 draft asset (verified by GitHub digest sha256:9d523d9d…d36a6).
+Draft release: https://github.com/UMEDJON12/calculator-umedjon-updates/releases (tag v1.0.12, published by the owner with «Publish release»).
+Build reproducibility: rebuilding yields byte-identical entries except the four ZIP modification timestamps of classes.dex and META-INF written at build time; verify sources by rebuilding and comparing file lists and content hashes.
